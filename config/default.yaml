@@ -1,0 +1,14 @@
+# Default configuration for Coding Task Factory
+
+project:
+  name: "coding-task-factory"
+  target_repo_name: "pallets/click"
+
+repository:
+  # Default stable tag or commit to use if not overridden via CLI
+  default_ref: "8.5.1"
+  # Directory where isolated working copies and baseline logs are stored
+  workspace_root: "output/workspaces"
+  baseline_log_dir: "output/logs"
+  # Subprocess timeout in seconds for git/pip/pytest commands
+  command_timeout_seconds: 300
