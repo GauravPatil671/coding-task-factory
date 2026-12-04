@@ -1,8 +1,10 @@
 """Repository Manager for validating Git repos, isolating workspaces, and verifying baselines."""
 
 import logging
+import os
 from pathlib import Path
 import shutil
+import stat
 import sys
 
 from backend.core.exceptions import (
@@ -121,7 +123,7 @@ class RepositoryManager:
         if target_dir.exists():
             if not overwrite:
                 raise FileExistsError(f"Workspace directory already exists: {target_dir}")
-            shutil.rmtree(target_dir)
+            self._remove_tree(target_dir)
 
         target_dir.parent.mkdir(parents=True, exist_ok=True)
 
@@ -253,6 +255,16 @@ class RepositoryManager:
         if use_venv:
             self.setup_isolated_venv(workspace)
         return self.run_baseline_tests(workspace=workspace, log_dir=log_dir)
+
+    @staticmethod
+    def _remove_tree(path: Path) -> None:
+        """Remove a directory tree, clearing Windows read-only attributes (e.g. .git packs)."""
+
+        def _handle_readonly(func, target, exc_info):  # type: ignore[no-untyped-def]
+            os.chmod(target, stat.S_IWRITE)
+            func(target)
+
+        shutil.rmtree(path, onexc=_handle_readonly)
 
     @staticmethod
     def _get_venv_python(venv_dir: Path) -> Path:
