@@ -1,0 +1,552 @@
+{
+  "$defs": {
+    "ClassInfo": {
+      "description": "Represents a Python class extracted via AST.",
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "bases": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Bases",
+          "type": "array"
+        },
+        "decorators": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Decorators",
+          "type": "array"
+        },
+        "docstring": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Docstring"
+        },
+        "methods": {
+          "items": {
+            "$ref": "#/$defs/FunctionInfo"
+          },
+          "title": "Methods",
+          "type": "array"
+        },
+        "lineno": {
+          "title": "Lineno",
+          "type": "integer"
+        },
+        "end_lineno": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End Lineno"
+        }
+      },
+      "required": [
+        "name",
+        "lineno"
+      ],
+      "title": "ClassInfo",
+      "type": "object"
+    },
+    "CommentNote": {
+      "description": "Represents a notable comment (e.g. TODO, NOTE, FIXME) extracted from source.",
+      "properties": {
+        "lineno": {
+          "title": "Lineno",
+          "type": "integer"
+        },
+        "tag": {
+          "title": "Tag",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "lineno",
+        "tag",
+        "text"
+      ],
+      "title": "CommentNote",
+      "type": "object"
+    },
+    "DependencySummary": {
+      "description": "Package and import dependency summary for the repository.",
+      "properties": {
+        "project_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Project Name"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version"
+        },
+        "requires_python": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Requires Python"
+        },
+        "runtime_dependencies": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Runtime Dependencies",
+          "type": "array"
+        },
+        "optional_dependencies": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": "Optional Dependencies",
+          "type": "object"
+        },
+        "stdlib_imports": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Stdlib Imports",
+          "type": "array"
+        },
+        "third_party_imports": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Third Party Imports",
+          "type": "array"
+        }
+      },
+      "title": "DependencySummary",
+      "type": "object"
+    },
+    "FunctionInfo": {
+      "description": "Represents a top-level function or class method extracted via AST.",
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "is_async": {
+          "default": false,
+          "title": "Is Async",
+          "type": "boolean"
+        },
+        "parameters": {
+          "items": {
+            "$ref": "#/$defs/ParameterInfo"
+          },
+          "title": "Parameters",
+          "type": "array"
+        },
+        "return_annotation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Return Annotation"
+        },
+        "decorators": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Decorators",
+          "type": "array"
+        },
+        "docstring": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Docstring"
+        },
+        "lineno": {
+          "title": "Lineno",
+          "type": "integer"
+        },
+        "end_lineno": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End Lineno"
+        }
+      },
+      "required": [
+        "name",
+        "lineno"
+      ],
+      "title": "FunctionInfo",
+      "type": "object"
+    },
+    "ImportInfo": {
+      "description": "Represents an import statement in a Python file.",
+      "properties": {
+        "module": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Module"
+        },
+        "names": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Names",
+          "type": "array"
+        },
+        "level": {
+          "default": 0,
+          "title": "Level",
+          "type": "integer"
+        },
+        "is_relative": {
+          "default": false,
+          "title": "Is Relative",
+          "type": "boolean"
+        },
+        "resolved_module": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resolved Module"
+        }
+      },
+      "title": "ImportInfo",
+      "type": "object"
+    },
+    "ModuleRelationship": {
+      "description": "Directed internal import relationships for a source module.",
+      "properties": {
+        "module_name": {
+          "title": "Module Name",
+          "type": "string"
+        },
+        "imports_internal": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Imports Internal",
+          "type": "array"
+        },
+        "imported_by": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Imported By",
+          "type": "array"
+        },
+        "covering_test_files": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Covering Test Files",
+          "type": "array"
+        }
+      },
+      "required": [
+        "module_name"
+      ],
+      "title": "ModuleRelationship",
+      "type": "object"
+    },
+    "ParameterInfo": {
+      "description": "Represents a function or method parameter.",
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "annotation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Annotation"
+        },
+        "default": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Default"
+        },
+        "kind": {
+          "default": "positional_or_keyword",
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "ParameterInfo",
+      "type": "object"
+    },
+    "SourceModuleInfo": {
+      "description": "AST and metadata summary for a single Python source module.",
+      "properties": {
+        "module_name": {
+          "title": "Module Name",
+          "type": "string"
+        },
+        "relative_path": {
+          "title": "Relative Path",
+          "type": "string"
+        },
+        "line_count": {
+          "title": "Line Count",
+          "type": "integer"
+        },
+        "docstring": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Docstring"
+        },
+        "imports": {
+          "items": {
+            "$ref": "#/$defs/ImportInfo"
+          },
+          "title": "Imports",
+          "type": "array"
+        },
+        "classes": {
+          "items": {
+            "$ref": "#/$defs/ClassInfo"
+          },
+          "title": "Classes",
+          "type": "array"
+        },
+        "functions": {
+          "items": {
+            "$ref": "#/$defs/FunctionInfo"
+          },
+          "title": "Functions",
+          "type": "array"
+        },
+        "notable_comments": {
+          "items": {
+            "$ref": "#/$defs/CommentNote"
+          },
+          "title": "Notable Comments",
+          "type": "array"
+        }
+      },
+      "required": [
+        "module_name",
+        "relative_path",
+        "line_count"
+      ],
+      "title": "SourceModuleInfo",
+      "type": "object"
+    },
+    "TestFileInfo": {
+      "description": "Metadata for an existing pytest test file.",
+      "properties": {
+        "relative_path": {
+          "title": "Relative Path",
+          "type": "string"
+        },
+        "line_count": {
+          "title": "Line Count",
+          "type": "integer"
+        },
+        "test_functions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Test Functions",
+          "type": "array"
+        },
+        "test_classes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Test Classes",
+          "type": "array"
+        },
+        "fixtures": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Fixtures",
+          "type": "array"
+        },
+        "imported_modules": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Imported Modules",
+          "type": "array"
+        },
+        "target_source_modules": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Target Source Modules",
+          "type": "array"
+        }
+      },
+      "required": [
+        "relative_path",
+        "line_count"
+      ],
+      "title": "TestFileInfo",
+      "type": "object"
+    }
+  },
+  "description": "Complete structured metadata output for a repository (repository_analysis.json).",
+  "properties": {
+    "repo_path": {
+      "format": "path",
+      "title": "Repo Path",
+      "type": "string"
+    },
+    "commit_hash": {
+      "maxLength": 40,
+      "minLength": 40,
+      "title": "Commit Hash",
+      "type": "string"
+    },
+    "analyzed_at": {
+      "format": "date-time",
+      "title": "Analyzed At",
+      "type": "string"
+    },
+    "total_files_scanned": {
+      "title": "Total Files Scanned",
+      "type": "integer"
+    },
+    "source_roots": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Source Roots",
+      "type": "array"
+    },
+    "dependencies": {
+      "$ref": "#/$defs/DependencySummary"
+    },
+    "source_modules": {
+      "items": {
+        "$ref": "#/$defs/SourceModuleInfo"
+      },
+      "title": "Source Modules",
+      "type": "array"
+    },
+    "test_files": {
+      "items": {
+        "$ref": "#/$defs/TestFileInfo"
+      },
+      "title": "Test Files",
+      "type": "array"
+    },
+    "module_relationships": {
+      "items": {
+        "$ref": "#/$defs/ModuleRelationship"
+      },
+      "title": "Module Relationships",
+      "type": "array"
+    },
+    "summary_stats": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Summary Stats",
+      "type": "object"
+    }
+  },
+  "required": [
+    "repo_path",
+    "commit_hash",
+    "total_files_scanned"
+  ],
+  "title": "RepositoryAnalysis",
+  "type": "object"
+}

@@ -7,6 +7,7 @@ from rich.console import Console
 from rich.panel import Panel
 import typer
 
+from backend.analyzer import RepositoryAnalyzer
 from backend.core.config import load_settings
 from backend.core.exceptions import FactoryError
 from backend.core.logging_config import setup_logging
@@ -78,10 +79,48 @@ def verify_base(
 @app.command()
 def analyze(
     repo: Path = typer.Option(..., "--repo", help="Path to local target Git repository."),
+    ref: Optional[str] = typer.Option(None, "--ref", help="Git tag, branch, or commit hash to analyze."),
+    out: Optional[Path] = typer.Option(None, "--out", help="Output path for repository_analysis.json."),
 ) -> None:
-    """Analyze repository architecture and tests (Milestone 2)."""
-    console.print("[yellow]analyze[/yellow] will be implemented in Milestone 2.")
-    raise typer.Exit(code=0)
+    """Analyze repository architecture, AST symbols, dependencies, and tests (Milestone 2)."""
+    settings = load_settings()
+    log_dir = settings.resolve_path(settings.repository.baseline_log_dir)
+    setup_logging(log_file=log_dir / "factory.log")
+
+    target_ref = ref or settings.repository.default_ref
+    report_dir = settings.resolve_path(settings.repository.report_dir)
+    output_path = out.resolve() if out else (report_dir / "repository_analysis.json")
+    workspace_dir = settings.resolve_path(settings.repository.workspace_root) / "analysis"
+
+    manager = RepositoryManager(command_timeout=settings.repository.command_timeout_seconds)
+    analyzer = RepositoryAnalyzer()
+
+    try:
+        ws = manager.create_isolated_workspace(
+            source_repo=repo,
+            ref=target_ref,
+            workspace_dir=workspace_dir,
+            overwrite=True,
+        )
+        analysis = analyzer.analyze(ws.workspace_path, commit_hash=ws.commit_hash)
+        saved_path = analyzer.save_analysis(analysis, output_path)
+
+        stats = analysis.summary_stats
+        console.print(
+            Panel.fit(
+                f"[bold green]REPOSITORY ANALYSIS COMPLETE[/bold green]\n"
+                f"[bold]Commit:[/bold] {analysis.commit_hash}\n"
+                f"[bold]Source Modules:[/bold] {stats.get('source_modules', 0)}\n"
+                f"[bold]Classes / Methods:[/bold] {stats.get('classes', 0)} / {stats.get('methods', 0)}\n"
+                f"[bold]Top-Level Functions:[/bold] {stats.get('top_level_functions', 0)}\n"
+                f"[bold]Test Files / Tests:[/bold] {stats.get('test_files', 0)} / {stats.get('test_functions', 0)}\n"
+                f"[bold]Output JSON:[/bold] {saved_path}",
+                title="Milestone 2 Analysis",
+            )
+        )
+    except FactoryError as exc:
+        console.print(f"[bold red]Error:[/bold red] {exc}")
+        raise typer.Exit(code=1) from exc
 
 
 @app.command()

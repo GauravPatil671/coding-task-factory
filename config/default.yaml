@@ -10,5 +10,6 @@ repository:
   # Directory where isolated working copies and baseline logs are stored
   workspace_root: "output/workspaces"
   baseline_log_dir: "output/logs"
+  report_dir: "output/reports"
   # Subprocess timeout in seconds for git/pip/pytest commands
   command_timeout_seconds: 300

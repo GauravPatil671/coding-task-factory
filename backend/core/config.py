@@ -23,6 +23,10 @@ class RepositoryConfig(BaseModel):
         default=Path("output/logs"),
         description="Directory where baseline test logs are saved.",
     )
+    report_dir: Path = Field(
+        default=Path("output/reports"),
+        description="Directory where structured JSON and markdown reports are saved.",
+    )
     command_timeout_seconds: int = Field(
         default=300,
         ge=10,
