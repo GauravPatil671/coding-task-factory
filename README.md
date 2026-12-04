@@ -10,9 +10,10 @@ Automated pipeline for analyzing a Python Git repository (`pallets/click`), disc
 - **Milestone 4 (Complete):** `TaskVariationEngine` (`backend/variation/`) selecting 5 substantively distinct tasks across unique categories and producing `task_diversity_report.json`.
 - **Milestone 5 (Complete):** `TaskInstructionGenerator` (`backend/generator/`) rendering self-contained `instruction.md` files from `templates/instruction.md.j2`.
 - **Milestone 6 (Complete):** `ReferenceSolutionGenerator` (`backend/solution/`) generating and verifying isolated `changes.patch` and `solve.sh` solutions for all 5 tasks.
-- **Milestones 7–10:** Upcoming.
+- **Milestone 7 (Complete):** `TestGenerator` (`backend/testing/`) generating `test_feature.py`, `fail_to_pass.json`, `pass_to_pass.json`, and verifying fail-to-pass behavior on all 5 tasks.
+- **Milestones 8–10:** Upcoming.
 
-See [docs/milestone_1.md](docs/milestone_1.md), [docs/milestone_2.md](docs/milestone_2.md), [docs/milestone_3.md](docs/milestone_3.md), [docs/milestone_4.md](docs/milestone_4.md), [docs/milestone_5.md](docs/milestone_5.md), and [docs/milestone_6.md](docs/milestone_6.md) for architecture and usage details.
+See [docs/milestone_1.md](docs/milestone_1.md), [docs/milestone_2.md](docs/milestone_2.md), [docs/milestone_3.md](docs/milestone_3.md), [docs/milestone_4.md](docs/milestone_4.md), [docs/milestone_5.md](docs/milestone_5.md), [docs/milestone_6.md](docs/milestone_6.md), and [docs/milestone_7.md](docs/milestone_7.md) for architecture and usage details.
 
 ## Quick Start
 
