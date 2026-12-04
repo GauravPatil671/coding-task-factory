@@ -11,9 +11,10 @@ Automated pipeline for analyzing a Python Git repository (`pallets/click`), disc
 - **Milestone 5 (Complete):** `TaskInstructionGenerator` (`backend/generator/`) rendering self-contained `instruction.md` files from `templates/instruction.md.j2`.
 - **Milestone 6 (Complete):** `ReferenceSolutionGenerator` (`backend/solution/`) generating and verifying isolated `changes.patch` and `solve.sh` solutions for all 5 tasks.
 - **Milestone 7 (Complete):** `TestGenerator` (`backend/testing/`) generating `test_feature.py`, `fail_to_pass.json`, `pass_to_pass.json`, and verifying fail-to-pass behavior on all 5 tasks.
-- **Milestones 8–10:** Upcoming.
+- **Milestone 8 (Complete):** `HarborPackager` (`backend/harbor/`) generating Harbor 0.25.x task packages (`task.toml`, `Dockerfile`, `test.sh`, `solve.sh`) and `main.py generate`.
+- **Milestones 9–10:** Upcoming.
 
-See [docs/milestone_1.md](docs/milestone_1.md), [docs/milestone_2.md](docs/milestone_2.md), [docs/milestone_3.md](docs/milestone_3.md), [docs/milestone_4.md](docs/milestone_4.md), [docs/milestone_5.md](docs/milestone_5.md), [docs/milestone_6.md](docs/milestone_6.md), and [docs/milestone_7.md](docs/milestone_7.md) for architecture and usage details.
+See [docs/milestone_1.md](docs/milestone_1.md) through [docs/milestone_8.md](docs/milestone_8.md) for architecture and usage details.
 
 ## Quick Start
 

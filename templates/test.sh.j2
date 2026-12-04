@@ -1,0 +1,25 @@
+#!/bin/bash
+set -u
+
+mkdir -p /logs/verifier
+cd /app
+
+cp /tests/test_feature.py /app/tests/test_feature.py
+
+python3 - <<'EOF'
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+f2p = json.loads(Path("/tests/fail_to_pass.json").read_text(encoding="utf-8"))
+p2p = json.loads(Path("/tests/pass_to_pass.json").read_text(encoding="utf-8"))
+
+feat_res = subprocess.run([sys.executable, "-m", "pytest", *f2p, "-v"], check=False)
+reg_res = subprocess.run([sys.executable, "-m", "pytest", *p2p, "-q"], check=False) if p2p else None
+
+reg_ok = (reg_res is None) or (reg_res.returncode == 0)
+reward = "1" if (feat_res.returncode == 0 and reg_ok) else "0"
+Path("/logs/verifier/reward.txt").write_text(reward, encoding="utf-8")
+print(f"Harbor verifier finished: feature_rc={feat_res.returncode}, reg_rc={reg_res.returncode if reg_res else 0}, reward={reward}")
+EOF

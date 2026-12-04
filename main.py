@@ -12,7 +12,12 @@ from backend.core.config import load_settings
 from backend.core.exceptions import FactoryError
 from backend.core.logging_config import setup_logging
 from backend.discovery import FeatureDiscoveryEngine
+from backend.generator import TaskInstructionGenerator
+from backend.harbor import HarborPackager
 from backend.repository import RepositoryManager
+from backend.solution import ReferenceSolutionGenerator
+from backend.testing import TestGenerator
+from backend.variation import TaskVariationEngine
 
 app = typer.Typer(
     name="coding-task-factory",
@@ -189,11 +194,92 @@ def discover(
 @app.command()
 def generate(
     repo: Path = typer.Option(..., "--repo", help="Path to local target Git repository."),
+    ref: Optional[str] = typer.Option(None, "--ref", help="Git tag, branch, or commit hash."),
     count: int = typer.Option(5, "--count", help="Number of distinct tasks to generate."),
+    tasks_out: Optional[Path] = typer.Option(None, "--out", help="Directory to write Harbor task packages."),
+    verify_tests: bool = typer.Option(True, "--verify/--no-verify", help="Verify baseline & solution tests locally."),
 ) -> None:
-    """Generate distinct Harbor-compatible tasks (Milestones 4-8)."""
-    console.print("[yellow]generate[/yellow] will be implemented in Milestones 4-8.")
-    raise typer.Exit(code=0)
+    """Generate distinct Harbor 0.25.x task packages (Milestones 4-8)."""
+    settings = load_settings()
+    log_dir = settings.resolve_path(settings.repository.baseline_log_dir)
+    setup_logging(log_file=log_dir / "factory.log")
+
+    target_ref = ref or settings.repository.default_ref
+    report_dir = settings.resolve_path(settings.repository.report_dir)
+    workspace_root = settings.resolve_path(settings.repository.workspace_root)
+    tasks_root = tasks_out.resolve() if tasks_out else settings.resolve_path(Path("output/tasks"))
+
+    manager = RepositoryManager(command_timeout=settings.repository.command_timeout_seconds)
+
+    try:
+        # 1. Ensure baseline workspace + analysis + discovery exist
+        baseline_ws = workspace_root / "baseline"
+        if not (baseline_ws / ".venv").exists():
+            manager.verify_baseline(
+                source_repo=repo,
+                ref=target_ref,
+                workspace_dir=baseline_ws,
+                log_dir=log_dir,
+                use_venv=True,
+            )
+
+        commit_hash = manager.resolve_commit_hash(repo, target_ref)
+        analysis = RepositoryAnalyzer().analyze(baseline_ws, commit_hash=commit_hash)
+        RepositoryAnalyzer().save_analysis(analysis, report_dir / "repository_analysis.json")
+
+        discovery_engine = FeatureDiscoveryEngine()
+        candidates_report = discovery_engine.discover(analysis)
+        discovery_engine.save_report(candidates_report, report_dir / "feature_candidates.json")
+
+        # 2. Task Variation (Milestone 4)
+        variation_engine = TaskVariationEngine()
+        diversity_report = variation_engine.select_tasks(candidates_report, count=count)
+        variation_engine.save_report(diversity_report, report_dir / "task_diversity_report.json")
+
+        # 3. Instruction, Solution, Test, and Harbor Packaging (Milestones 5-8)
+        inst_gen = TaskInstructionGenerator()
+        sol_gen = ReferenceSolutionGenerator(command_timeout=settings.repository.command_timeout_seconds)
+        test_gen = TestGenerator(command_timeout=settings.repository.command_timeout_seconds)
+        packager = HarborPackager()
+
+        packages = []
+        for selected_task in diversity_report.selected_tasks:
+            task_dir = tasks_root / selected_task.task_id
+            inst_gen.generate_for_task(selected_task, analysis, task_dir / "instruction.md")
+            sol_art = sol_gen.generate_for_task(
+                selected_task=selected_task,
+                source_repo=repo,
+                commit_hash=commit_hash,
+                workspace_root=workspace_root,
+                task_dir=task_dir,
+                run_existing_tests=verify_tests,
+            )
+            test_gen.generate_for_task(
+                selected_task=selected_task,
+                analysis=analysis,
+                task_dir=task_dir,
+                baseline_workspace=baseline_ws,
+                solution_workspace=sol_art.workspace_path,
+                verify_locally=verify_tests,
+            )
+            pkg = packager.package_task(
+                selected_task=selected_task,
+                task_dir=task_dir,
+                commit_hash=commit_hash,
+            )
+            packages.append(pkg)
+
+        console.print(
+            Panel.fit(
+                f"[bold green]GENERATED {len(packages)} HARBOR 0.25.x TASK PACKAGES[/bold green]\n"
+                f"[bold]Commit:[/bold] {commit_hash}\n"
+                f"[bold]Tasks Dir:[/bold] {tasks_root}",
+                title="Milestone 8 Generation Complete",
+            )
+        )
+    except FactoryError as exc:
+        console.print(f"[bold red]Error:[/bold red] {exc}")
+        raise typer.Exit(code=1) from exc
 
 
 @app.command()
