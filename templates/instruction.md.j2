@@ -1,0 +1,55 @@
+# {{ spec.task_id }}: {{ spec.title }}
+
+## Task Metadata
+
+- **Task ID:** `{{ spec.task_id }}`
+- **Category:** `{{ spec.category }}`
+- **Target Repository:** `{{ spec.project_name }}` (Base Commit: `{{ spec.commit_hash }}`)
+- **Primary Files:** {{ spec.target_files | map('tojson') | join(', ') }}
+
+## 1. Problem Statement
+
+{{ spec.problem_statement }}
+
+## 2. Background Context
+
+{{ spec.background_context }}
+
+### Relevant Existing Modules & Symbols
+{% for mod in spec.module_context %}
+- **`{{ mod.module_name }}`** (`{{ mod.relative_path }}`)
+  - Classes: {{ mod.classes | join(', ') if mod.classes else 'None' }}
+  - Functions: {{ mod.functions | join(', ') if mod.functions else 'None' }}
+{% endfor %}
+
+## 3. Detailed Requirements
+
+{% for req in spec.detailed_requirements %}
+{{ loop.index }}. {{ req }}
+{% endfor %}
+
+## 4. Expected Behaviour
+
+{{ spec.expected_behavior }}
+
+## 5. Acceptance Criteria
+
+{% for criterion in spec.acceptance_criteria %}
+- [ ] {{ criterion }}
+{% endfor %}
+
+## 6. Constraints
+
+{% for constraint in spec.constraints %}
+- {{ constraint }}
+{% endfor %}
+
+## 7. Edge Cases
+
+{% for edge in spec.edge_cases %}
+- {{ edge }}
+{% endfor %}
+
+## 8. Testing Requirements
+
+{{ spec.testing_requirements }}
