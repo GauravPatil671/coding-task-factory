@@ -7,9 +7,10 @@ Automated pipeline for analyzing a Python Git repository (`pallets/click`), disc
 - **Milestone 1 (Complete):** Project setup, core utilities, CLI entry point, and `RepositoryManager` for isolated commit verification and baseline testing.
 - **Milestone 2 (Complete):** AST-based `RepositoryAnalyzer` (`backend/analyzer/`) producing `repository_analysis.json` with module, class, method, dependency, and test-coverage metadata.
 - **Milestone 3 (Complete):** `FeatureDiscoveryEngine` (`backend/discovery/`) producing ranked, filtered, non-overlapping feature candidates in `feature_candidates.json`.
-- **Milestones 4–10:** Upcoming.
+- **Milestone 4 (Complete):** `TaskVariationEngine` (`backend/variation/`) selecting 5 substantively distinct tasks across unique categories and producing `task_diversity_report.json`.
+- **Milestones 5–10:** Upcoming.
 
-See [docs/milestone_1.md](docs/milestone_1.md), [docs/milestone_2.md](docs/milestone_2.md), and [docs/milestone_3.md](docs/milestone_3.md) for architecture and usage details.
+See [docs/milestone_1.md](docs/milestone_1.md), [docs/milestone_2.md](docs/milestone_2.md), [docs/milestone_3.md](docs/milestone_3.md), and [docs/milestone_4.md](docs/milestone_4.md) for architecture and usage details.
 
 ## Quick Start
 

@@ -1,0 +1,334 @@
+{
+  "$defs": {
+    "FeatureCandidate": {
+      "description": "A single candidate feature-development proposal.",
+      "properties": {
+        "candidate_id": {
+          "title": "Candidate Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "category": {
+          "title": "Category",
+          "type": "string"
+        },
+        "target_modules": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Target Modules",
+          "type": "array"
+        },
+        "target_symbols": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Target Symbols",
+          "type": "array"
+        },
+        "proposed_public_symbols": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Proposed Public Symbols",
+          "type": "array"
+        },
+        "problem_statement": {
+          "title": "Problem Statement",
+          "type": "string"
+        },
+        "proposed_behavior": {
+          "title": "Proposed Behavior",
+          "type": "string"
+        },
+        "existing_behavior_checked": {
+          "title": "Existing Behavior Checked",
+          "type": "string"
+        },
+        "acceptance_criteria": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Acceptance Criteria",
+          "type": "array"
+        },
+        "edge_cases": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Edge Cases",
+          "type": "array"
+        },
+        "scores": {
+          "$ref": "#/$defs/FeatureScore"
+        },
+        "rejected": {
+          "default": false,
+          "title": "Rejected",
+          "type": "boolean"
+        },
+        "rejection_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rejection Reason"
+        },
+        "source": {
+          "default": "deterministic",
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "candidate_id",
+        "title",
+        "category",
+        "problem_statement",
+        "proposed_behavior",
+        "existing_behavior_checked",
+        "scores"
+      ],
+      "title": "FeatureCandidate",
+      "type": "object"
+    },
+    "FeatureScore": {
+      "description": "Multi-criteria ranking scores for a candidate feature (0.0 to 10.0).",
+      "properties": {
+        "novelty": {
+          "maximum": 10.0,
+          "minimum": 0.0,
+          "title": "Novelty",
+          "type": "number"
+        },
+        "usefulness": {
+          "maximum": 10.0,
+          "minimum": 0.0,
+          "title": "Usefulness",
+          "type": "number"
+        },
+        "implementation_complexity": {
+          "maximum": 10.0,
+          "minimum": 0.0,
+          "title": "Implementation Complexity",
+          "type": "number"
+        },
+        "testability": {
+          "maximum": 10.0,
+          "minimum": 0.0,
+          "title": "Testability",
+          "type": "number"
+        }
+      },
+      "required": [
+        "novelty",
+        "usefulness",
+        "implementation_complexity",
+        "testability"
+      ],
+      "title": "FeatureScore",
+      "type": "object"
+    },
+    "PairwiseSimilarity": {
+      "description": "Similarity metrics between two selected tasks.",
+      "properties": {
+        "task_a_id": {
+          "title": "Task A Id",
+          "type": "string"
+        },
+        "task_b_id": {
+          "title": "Task B Id",
+          "type": "string"
+        },
+        "lexical_similarity": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Lexical Similarity",
+          "type": "number"
+        },
+        "behavior_similarity": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Behavior Similarity",
+          "type": "number"
+        },
+        "symbol_overlap": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Symbol Overlap",
+          "type": "number"
+        },
+        "same_category": {
+          "title": "Same Category",
+          "type": "boolean"
+        },
+        "combined_similarity": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Combined Similarity",
+          "type": "number"
+        },
+        "is_distinct": {
+          "title": "Is Distinct",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "task_a_id",
+        "task_b_id",
+        "lexical_similarity",
+        "behavior_similarity",
+        "symbol_overlap",
+        "same_category",
+        "combined_similarity",
+        "is_distinct"
+      ],
+      "title": "PairwiseSimilarity",
+      "type": "object"
+    },
+    "RejectedOverlap": {
+      "description": "Candidate skipped during diversity selection due to overlap or category saturation.",
+      "properties": {
+        "candidate_id": {
+          "title": "Candidate Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "candidate_id",
+        "title",
+        "reason"
+      ],
+      "title": "RejectedOverlap",
+      "type": "object"
+    },
+    "SelectedTask": {
+      "description": "A candidate selected and assigned a canonical task ID (e.g. task-001).",
+      "properties": {
+        "task_id": {
+          "title": "Task Id",
+          "type": "string"
+        },
+        "selection_rank": {
+          "title": "Selection Rank",
+          "type": "integer"
+        },
+        "candidate": {
+          "$ref": "#/$defs/FeatureCandidate"
+        }
+      },
+      "required": [
+        "task_id",
+        "selection_rank",
+        "candidate"
+      ],
+      "title": "SelectedTask",
+      "type": "object"
+    }
+  },
+  "description": "Output report saved as task_diversity_report.json.",
+  "properties": {
+    "repo_path": {
+      "format": "path",
+      "title": "Repo Path",
+      "type": "string"
+    },
+    "commit_hash": {
+      "maxLength": 40,
+      "minLength": 40,
+      "title": "Commit Hash",
+      "type": "string"
+    },
+    "generated_at": {
+      "format": "date-time",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "requested_count": {
+      "title": "Requested Count",
+      "type": "integer"
+    },
+    "selected_count": {
+      "title": "Selected Count",
+      "type": "integer"
+    },
+    "unique_categories": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Unique Categories",
+      "type": "array"
+    },
+    "unique_target_modules": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Unique Target Modules",
+      "type": "array"
+    },
+    "max_pairwise_similarity": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Max Pairwise Similarity",
+      "type": "number"
+    },
+    "mean_pairwise_similarity": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Mean Pairwise Similarity",
+      "type": "number"
+    },
+    "diversity_passed": {
+      "title": "Diversity Passed",
+      "type": "boolean"
+    },
+    "selected_tasks": {
+      "items": {
+        "$ref": "#/$defs/SelectedTask"
+      },
+      "title": "Selected Tasks",
+      "type": "array"
+    },
+    "rejected_for_overlap": {
+      "items": {
+        "$ref": "#/$defs/RejectedOverlap"
+      },
+      "title": "Rejected For Overlap",
+      "type": "array"
+    },
+    "pairwise_comparisons": {
+      "items": {
+        "$ref": "#/$defs/PairwiseSimilarity"
+      },
+      "title": "Pairwise Comparisons",
+      "type": "array"
+    }
+  },
+  "required": [
+    "repo_path",
+    "commit_hash",
+    "requested_count",
+    "selected_count",
+    "max_pairwise_similarity",
+    "mean_pairwise_similarity",
+    "diversity_passed"
+  ],
+  "title": "TaskDiversityReport",
+  "type": "object"
+}
