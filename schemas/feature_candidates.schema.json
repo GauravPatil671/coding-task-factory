@@ -1,0 +1,200 @@
+{
+  "$defs": {
+    "FeatureCandidate": {
+      "description": "A single candidate feature-development proposal.",
+      "properties": {
+        "candidate_id": {
+          "title": "Candidate Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "category": {
+          "title": "Category",
+          "type": "string"
+        },
+        "target_modules": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Target Modules",
+          "type": "array"
+        },
+        "target_symbols": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Target Symbols",
+          "type": "array"
+        },
+        "proposed_public_symbols": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Proposed Public Symbols",
+          "type": "array"
+        },
+        "problem_statement": {
+          "title": "Problem Statement",
+          "type": "string"
+        },
+        "proposed_behavior": {
+          "title": "Proposed Behavior",
+          "type": "string"
+        },
+        "existing_behavior_checked": {
+          "title": "Existing Behavior Checked",
+          "type": "string"
+        },
+        "acceptance_criteria": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Acceptance Criteria",
+          "type": "array"
+        },
+        "edge_cases": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Edge Cases",
+          "type": "array"
+        },
+        "scores": {
+          "$ref": "#/$defs/FeatureScore"
+        },
+        "rejected": {
+          "default": false,
+          "title": "Rejected",
+          "type": "boolean"
+        },
+        "rejection_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rejection Reason"
+        },
+        "source": {
+          "default": "deterministic",
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "candidate_id",
+        "title",
+        "category",
+        "problem_statement",
+        "proposed_behavior",
+        "existing_behavior_checked",
+        "scores"
+      ],
+      "title": "FeatureCandidate",
+      "type": "object"
+    },
+    "FeatureScore": {
+      "description": "Multi-criteria ranking scores for a candidate feature (0.0 to 10.0).",
+      "properties": {
+        "novelty": {
+          "maximum": 10.0,
+          "minimum": 0.0,
+          "title": "Novelty",
+          "type": "number"
+        },
+        "usefulness": {
+          "maximum": 10.0,
+          "minimum": 0.0,
+          "title": "Usefulness",
+          "type": "number"
+        },
+        "implementation_complexity": {
+          "maximum": 10.0,
+          "minimum": 0.0,
+          "title": "Implementation Complexity",
+          "type": "number"
+        },
+        "testability": {
+          "maximum": 10.0,
+          "minimum": 0.0,
+          "title": "Testability",
+          "type": "number"
+        }
+      },
+      "required": [
+        "novelty",
+        "usefulness",
+        "implementation_complexity",
+        "testability"
+      ],
+      "title": "FeatureScore",
+      "type": "object"
+    }
+  },
+  "description": "Output report saved as feature_candidates.json.",
+  "properties": {
+    "repo_path": {
+      "format": "path",
+      "title": "Repo Path",
+      "type": "string"
+    },
+    "commit_hash": {
+      "maxLength": 40,
+      "minLength": 40,
+      "title": "Commit Hash",
+      "type": "string"
+    },
+    "generated_at": {
+      "format": "date-time",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "llm_used": {
+      "default": false,
+      "title": "Llm Used",
+      "type": "boolean"
+    },
+    "total_candidates_evaluated": {
+      "title": "Total Candidates Evaluated",
+      "type": "integer"
+    },
+    "accepted_count": {
+      "title": "Accepted Count",
+      "type": "integer"
+    },
+    "rejected_count": {
+      "title": "Rejected Count",
+      "type": "integer"
+    },
+    "candidates": {
+      "items": {
+        "$ref": "#/$defs/FeatureCandidate"
+      },
+      "title": "Candidates",
+      "type": "array"
+    },
+    "rejected_candidates": {
+      "items": {
+        "$ref": "#/$defs/FeatureCandidate"
+      },
+      "title": "Rejected Candidates",
+      "type": "array"
+    }
+  },
+  "required": [
+    "repo_path",
+    "commit_hash",
+    "total_candidates_evaluated",
+    "accepted_count",
+    "rejected_count"
+  ],
+  "title": "FeatureCandidatesReport",
+  "type": "object"
+}

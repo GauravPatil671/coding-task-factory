@@ -7,10 +7,11 @@ from rich.console import Console
 from rich.panel import Panel
 import typer
 
-from backend.analyzer import RepositoryAnalyzer
+from backend.analyzer import RepositoryAnalysis, RepositoryAnalyzer
 from backend.core.config import load_settings
 from backend.core.exceptions import FactoryError
 from backend.core.logging_config import setup_logging
+from backend.discovery import FeatureDiscoveryEngine
 from backend.repository import RepositoryManager
 
 app = typer.Typer(
@@ -126,10 +127,63 @@ def analyze(
 @app.command()
 def discover(
     repo: Path = typer.Option(..., "--repo", help="Path to local target Git repository."),
+    ref: Optional[str] = typer.Option(None, "--ref", help="Git tag, branch, or commit hash."),
+    analysis_file: Optional[Path] = typer.Option(
+        None, "--analysis", help="Optional path to an existing repository_analysis.json."
+    ),
+    out: Optional[Path] = typer.Option(None, "--out", help="Output path for feature_candidates.json."),
+    use_llm: bool = typer.Option(False, "--use-llm", help="Enable optional LLM enrichment if API key is set."),
 ) -> None:
-    """Discover candidate feature-development opportunities (Milestone 3)."""
-    console.print("[yellow]discover[/yellow] will be implemented in Milestone 3.")
-    raise typer.Exit(code=0)
+    """Discover, filter, and rank candidate feature-development opportunities (Milestone 3)."""
+    settings = load_settings()
+    log_dir = settings.resolve_path(settings.repository.baseline_log_dir)
+    setup_logging(log_file=log_dir / "factory.log")
+
+    target_ref = ref or settings.repository.default_ref
+    report_dir = settings.resolve_path(settings.repository.report_dir)
+    output_path = out.resolve() if out else (report_dir / "feature_candidates.json")
+
+    try:
+        if analysis_file and analysis_file.exists():
+            analysis = RepositoryAnalysis.model_validate_json(analysis_file.read_text(encoding="utf-8"))
+        else:
+            default_analysis_path = report_dir / "repository_analysis.json"
+            if default_analysis_path.exists():
+                analysis = RepositoryAnalysis.model_validate_json(
+                    default_analysis_path.read_text(encoding="utf-8")
+                )
+            else:
+                manager = RepositoryManager(command_timeout=settings.repository.command_timeout_seconds)
+                ws = manager.create_isolated_workspace(
+                    source_repo=repo,
+                    ref=target_ref,
+                    workspace_dir=settings.resolve_path(settings.repository.workspace_root) / "analysis",
+                    overwrite=True,
+                )
+                analysis = RepositoryAnalyzer().analyze(ws.workspace_path, commit_hash=ws.commit_hash)
+
+        engine = FeatureDiscoveryEngine(use_llm=use_llm)
+        report = engine.discover(analysis)
+        saved_path = engine.save_report(report, output_path)
+
+        top_titles = "\n".join(
+            f"  {idx}. [{c.scores.overall_score:.2f}] {c.title}"
+            for idx, c in enumerate(report.candidates[:5], start=1)
+        )
+        console.print(
+            Panel.fit(
+                f"[bold green]FEATURE DISCOVERY COMPLETE[/bold green]\n"
+                f"[bold]Evaluated:[/bold] {report.total_candidates_evaluated} | "
+                f"[bold]Accepted:[/bold] {report.accepted_count} | "
+                f"[bold]Rejected:[/bold] {report.rejected_count}\n"
+                f"[bold]Top Candidates:[/bold]\n{top_titles}\n"
+                f"[bold]Output JSON:[/bold] {saved_path}",
+                title="Milestone 3 Discovery",
+            )
+        )
+    except FactoryError as exc:
+        console.print(f"[bold red]Error:[/bold red] {exc}")
+        raise typer.Exit(code=1) from exc
 
 
 @app.command()
