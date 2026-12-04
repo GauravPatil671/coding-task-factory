@@ -15,6 +15,7 @@ from backend.discovery import FeatureDiscoveryEngine
 from backend.evaluator import ValidationEngine
 from backend.generator import TaskInstructionGenerator
 from backend.harbor import HarborPackager
+from backend.reporting import ReportingEngine
 from backend.repository import RepositoryManager
 from backend.solution import ReferenceSolutionGenerator
 from backend.testing import TestGenerator
@@ -338,11 +339,113 @@ def validate(
 @app.command("run-all")
 def run_all(
     repo: Path = typer.Option(..., "--repo", help="Path to local target Git repository."),
+    ref: Optional[str] = typer.Option(None, "--ref", help="Git tag, branch, or commit hash."),
     count: int = typer.Option(5, "--count", help="Number of distinct tasks to generate."),
+    tasks_out: Optional[Path] = typer.Option(None, "--out", help="Directory to write Harbor task packages."),
+    verify_tests: bool = typer.Option(True, "--verify/--no-verify", help="Verify baseline & solution tests locally."),
+    mutations: bool = typer.Option(True, "--mutations/--no-mutations", help="Run mutation testing check."),
 ) -> None:
-    """Execute the full end-to-end Coding Task Factory pipeline (Milestones 2-10)."""
-    console.print("[yellow]run-all[/yellow] will be implemented as milestones are completed.")
-    raise typer.Exit(code=0)
+    """Execute the complete end-to-end Coding Task Factory pipeline (Milestones 1-10)."""
+    settings = load_settings()
+    log_dir = settings.resolve_path(settings.repository.baseline_log_dir)
+    setup_logging(log_file=log_dir / "factory.log")
+
+    target_ref = ref or settings.repository.default_ref
+    report_dir = settings.resolve_path(settings.repository.report_dir)
+    workspace_root = settings.resolve_path(settings.repository.workspace_root)
+    tasks_root = tasks_out.resolve() if tasks_out else settings.resolve_path(Path("output/tasks"))
+
+    manager = RepositoryManager(command_timeout=settings.repository.command_timeout_seconds)
+
+    try:
+        # 1. Baseline verification
+        baseline_ws = workspace_root / "baseline"
+        if not (baseline_ws / ".venv").exists():
+            manager.verify_baseline(
+                source_repo=repo,
+                ref=target_ref,
+                workspace_dir=baseline_ws,
+                log_dir=log_dir,
+                use_venv=True,
+            )
+        commit_hash = manager.resolve_commit_hash(repo, target_ref)
+
+        # 2. Repository analysis
+        analyzer = RepositoryAnalyzer()
+        analysis = analyzer.analyze(baseline_ws, commit_hash=commit_hash)
+        analyzer.save_analysis(analysis, report_dir / "repository_analysis.json")
+
+        # 3. Feature discovery
+        discovery_engine = FeatureDiscoveryEngine()
+        candidates_report = discovery_engine.discover(analysis)
+        discovery_engine.save_report(candidates_report, report_dir / "feature_candidates.json")
+
+        # 4. Task variation & diversity selection
+        variation_engine = TaskVariationEngine()
+        diversity_report = variation_engine.select_tasks(candidates_report, count=count)
+        variation_engine.save_report(diversity_report, report_dir / "task_diversity_report.json")
+
+        # 5-8. Instruction, Solution, Test, and Harbor Packaging
+        inst_gen = TaskInstructionGenerator()
+        sol_gen = ReferenceSolutionGenerator(command_timeout=settings.repository.command_timeout_seconds)
+        test_gen = TestGenerator(command_timeout=settings.repository.command_timeout_seconds)
+        packager = HarborPackager()
+
+        for selected_task in diversity_report.selected_tasks:
+            task_dir = tasks_root / selected_task.task_id
+            inst_gen.generate_for_task(selected_task, analysis, task_dir / "instruction.md")
+            sol_art = sol_gen.generate_for_task(
+                selected_task=selected_task,
+                source_repo=repo,
+                commit_hash=commit_hash,
+                workspace_root=workspace_root,
+                task_dir=task_dir,
+                run_existing_tests=verify_tests,
+            )
+            test_gen.generate_for_task(
+                selected_task=selected_task,
+                analysis=analysis,
+                task_dir=task_dir,
+                baseline_workspace=baseline_ws,
+                solution_workspace=sol_art.workspace_path,
+                verify_locally=verify_tests,
+            )
+            packager.package_task(selected_task=selected_task, task_dir=task_dir, commit_hash=commit_hash)
+
+        # 9. Validation
+        val_engine = ValidationEngine(command_timeout=settings.repository.command_timeout_seconds)
+        validation_report = val_engine.validate_all(
+            tasks_dir=tasks_root,
+            eval_out_dir=settings.resolve_path(Path("output/harbor_runs")),
+            log_dir=log_dir / "execution_logs",
+            workspace_root=workspace_root,
+            run_mutations=mutations,
+        )
+        val_engine.save_report(validation_report, report_dir / "validation_report.json")
+
+        # 10. Final summary report
+        summary_path = ReportingEngine().generate_summary(
+            analysis=analysis,
+            candidates=candidates_report,
+            diversity=diversity_report,
+            validation=validation_report,
+            tasks_dir=tasks_root,
+            output_path=report_dir / "final_summary.md",
+        )
+
+        console.print(
+            Panel.fit(
+                f"[bold green]RUN-ALL PIPELINE COMPLETE[/bold green]\n"
+                f"[bold]Commit:[/bold] {commit_hash}\n"
+                f"[bold]Tasks Generated:[/bold] {diversity_report.selected_count}\n"
+                f"[bold]Harbor Passed:[/bold] {validation_report.passed_tasks}/{validation_report.total_tasks}\n"
+                f"[bold]Summary:[/bold] {summary_path}",
+                title="Coding Task Factory",
+            )
+        )
+    except FactoryError as exc:
+        console.print(f"[bold red]Error:[/bold red] {exc}")
+        raise typer.Exit(code=1) from exc
 
 
 if __name__ == "__main__":
