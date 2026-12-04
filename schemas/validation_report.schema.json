@@ -1,0 +1,215 @@
+{
+  "$defs": {
+    "HarborPassResult": {
+      "description": "Result of a single Harbor pass (`nop` or `oracle`).",
+      "properties": {
+        "agent": {
+          "enum": [
+            "nop",
+            "oracle"
+          ],
+          "title": "Agent",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "passed",
+            "failed",
+            "execution_error",
+            "environment_unavailable"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "reward": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reward"
+        },
+        "exit_code": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exit Code"
+        },
+        "output_dir": {
+          "format": "path",
+          "title": "Output Dir",
+          "type": "string"
+        },
+        "log_path": {
+          "anyOf": [
+            {
+              "format": "path",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Log Path"
+        },
+        "error_message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error Message"
+        },
+        "duration_seconds": {
+          "default": 0.0,
+          "title": "Duration Seconds",
+          "type": "number"
+        }
+      },
+      "required": [
+        "agent",
+        "status",
+        "output_dir"
+      ],
+      "title": "HarborPassResult",
+      "type": "object"
+    },
+    "MutationResult": {
+      "description": "Result of mutating a reference solution to verify test suite sensitivity.",
+      "properties": {
+        "task_id": {
+          "title": "Task Id",
+          "type": "string"
+        },
+        "mutant_description": {
+          "title": "Mutant Description",
+          "type": "string"
+        },
+        "mutant_killed": {
+          "title": "Mutant Killed",
+          "type": "boolean"
+        },
+        "exit_code": {
+          "title": "Exit Code",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "task_id",
+        "mutant_description",
+        "mutant_killed",
+        "exit_code"
+      ],
+      "title": "MutationResult",
+      "type": "object"
+    },
+    "TaskValidationResult": {
+      "description": "Combined validation result for a single task package.",
+      "properties": {
+        "task_id": {
+          "title": "Task Id",
+          "type": "string"
+        },
+        "nop_result": {
+          "$ref": "#/$defs/HarborPassResult"
+        },
+        "oracle_result": {
+          "$ref": "#/$defs/HarborPassResult"
+        },
+        "mutation_result": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MutationResult"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "overall_passed": {
+          "title": "Overall Passed",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "task_id",
+        "nop_result",
+        "oracle_result",
+        "overall_passed"
+      ],
+      "title": "TaskValidationResult",
+      "type": "object"
+    }
+  },
+  "description": "Full validation report saved as validation_report.json.",
+  "properties": {
+    "generated_at": {
+      "format": "date-time",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "harbor_available": {
+      "title": "Harbor Available",
+      "type": "boolean"
+    },
+    "docker_available": {
+      "title": "Docker Available",
+      "type": "boolean"
+    },
+    "tasks_dir": {
+      "format": "path",
+      "title": "Tasks Dir",
+      "type": "string"
+    },
+    "total_tasks": {
+      "title": "Total Tasks",
+      "type": "integer"
+    },
+    "passed_tasks": {
+      "title": "Passed Tasks",
+      "type": "integer"
+    },
+    "failed_tasks": {
+      "title": "Failed Tasks",
+      "type": "integer"
+    },
+    "execution_errors": {
+      "title": "Execution Errors",
+      "type": "integer"
+    },
+    "results": {
+      "items": {
+        "$ref": "#/$defs/TaskValidationResult"
+      },
+      "title": "Results",
+      "type": "array"
+    }
+  },
+  "required": [
+    "harbor_available",
+    "docker_available",
+    "tasks_dir",
+    "total_tasks",
+    "passed_tasks",
+    "failed_tasks",
+    "execution_errors"
+  ],
+  "title": "ValidationReport",
+  "type": "object"
+}

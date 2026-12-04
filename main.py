@@ -12,6 +12,7 @@ from backend.core.config import load_settings
 from backend.core.exceptions import FactoryError
 from backend.core.logging_config import setup_logging
 from backend.discovery import FeatureDiscoveryEngine
+from backend.evaluator import ValidationEngine
 from backend.generator import TaskInstructionGenerator
 from backend.harbor import HarborPackager
 from backend.repository import RepositoryManager
@@ -285,10 +286,53 @@ def generate(
 @app.command()
 def validate(
     tasks: Path = typer.Option(..., "--tasks", help="Directory containing generated task packages."),
+    mutations: bool = typer.Option(True, "--mutations/--no-mutations", help="Run mutation testing check."),
 ) -> None:
-    """Run NOP and ORACLE validation via Harbor and Docker (Milestone 9)."""
-    console.print("[yellow]validate[/yellow] will be implemented in Milestone 9.")
-    raise typer.Exit(code=0)
+    """Run Harbor NOP/ORACLE validation and mutation checks (Milestone 9)."""
+    settings = load_settings()
+    log_dir = settings.resolve_path(settings.repository.baseline_log_dir)
+    setup_logging(log_file=log_dir / "factory.log")
+
+    report_dir = settings.resolve_path(settings.repository.report_dir)
+    workspace_root = settings.resolve_path(settings.repository.workspace_root)
+    eval_out_dir = settings.resolve_path(Path("output/harbor_runs"))
+
+    engine = ValidationEngine(command_timeout=settings.repository.command_timeout_seconds)
+    report = engine.validate_all(
+        tasks_dir=tasks,
+        eval_out_dir=eval_out_dir,
+        log_dir=log_dir / "execution_logs",
+        workspace_root=workspace_root,
+        run_mutations=mutations,
+    )
+    saved_path = engine.save_report(report, report_dir / "validation_report.json")
+
+    lines = []
+    for res in report.results:
+        mut_str = (
+            f"killed={res.mutation_result.mutant_killed}"
+            if res.mutation_result
+            else "n/a"
+        )
+        lines.append(
+            f"  {res.task_id}: nop={res.nop_result.status}(r={res.nop_result.reward}) | "
+            f"oracle={res.oracle_result.status}(r={res.oracle_result.reward}) | mutation={mut_str}"
+        )
+
+    console.print(
+        Panel.fit(
+            f"[bold]Harbor Available:[/bold] {report.harbor_available} | "
+            f"[bold]Docker Available:[/bold] {report.docker_available}\n"
+            f"[bold]Passed:[/bold] {report.passed_tasks}/{report.total_tasks} | "
+            f"[bold]Failed:[/bold] {report.failed_tasks} | "
+            f"[bold]Execution/Env Errors:[/bold] {report.execution_errors}\n"
+            + "\n".join(lines)
+            + f"\n[bold]Report JSON:[/bold] {saved_path}",
+            title="Milestone 9 Validation",
+        )
+    )
+    if report.passed_tasks != report.total_tasks:
+        raise typer.Exit(code=1)
 
 
 @app.command("run-all")
