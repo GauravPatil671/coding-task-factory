@@ -49,6 +49,8 @@ class HarborPackager:
             difficulty="medium",
             category=cand.category,
             tags_toml=json.dumps(tags),
+            commit_hash=commit_hash,
+            repo_url=repo_url,
         )
         task_toml_path = resolved_dir / "task.toml"
         task_toml_path.write_bytes(task_toml_text.replace("\r\n", "\n").encode("utf-8"))

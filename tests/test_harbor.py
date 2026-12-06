@@ -44,6 +44,8 @@ def test_harbor_packager_creates_valid_package(tmp_path: Path) -> None:
     parsed_toml = tomllib.loads(pkg.task_toml_path.read_text(encoding="utf-8"))
     assert parsed_toml["version"] == "1.0"
     assert parsed_toml["metadata"]["category"] == "cli_parsing"
+    assert parsed_toml["metadata"]["base_commit"] == "a" * 40
+    assert parsed_toml["metadata"]["license"] == "BSD-3-Clause"
     assert "git checkout --detach " + "a" * 40 in pkg.dockerfile_path.read_text(encoding="utf-8")
     assert b"\r\n" not in pkg.test_sh_path.read_bytes()
 

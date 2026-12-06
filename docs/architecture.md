@@ -51,3 +51,11 @@ python main.py run-all --repo .external/click --ref 8.5.1 --count 5
 ```
 
 > **Note on Harbor/Docker Validation:** `python main.py validate --tasks output/tasks` invokes `harbor run` for both `nop` (expected reward `0.0`) and `oracle` (expected reward `1.0`). When `docker` or `harbor` is absent on the host, the engine reports `environment_unavailable` honestly and never fabricates a passing reward.
+
+## 4. Declared Models, Frameworks & Tools
+
+- **Target Repository:** `pallets/click` (`8.5.1`, commit `cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`, BSD-3-Clause)
+- **Pipeline Runtime:** Python 3.13.9, Pydantic 2.x, Typer, Rich, Jinja2, PyYAML, pytest 9.2.0
+- **Container & Evaluation Framework:** Docker Engine (`29.10.1`), Harbor (`0.25.0`)
+- **Optional LLM Integration:** Google Gemini (`google-genai`, default model `gemini-3.5-flash-lite`), Anthropic, and OpenAI via environment variables only
+- **Development Agent:** Antigravity IDE coding agent used to scaffold, test, and verify the pipeline
