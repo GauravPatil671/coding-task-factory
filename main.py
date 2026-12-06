@@ -200,6 +200,7 @@ def generate(
     count: int = typer.Option(5, "--count", help="Number of distinct tasks to generate."),
     tasks_out: Optional[Path] = typer.Option(None, "--out", help="Directory to write Harbor task packages."),
     verify_tests: bool = typer.Option(True, "--verify/--no-verify", help="Verify baseline & solution tests locally."),
+    use_llm: bool = typer.Option(False, "--use-llm", help="Enable LLM-assisted feature discovery if API key is set."),
 ) -> None:
     """Generate distinct Harbor 0.25.x task packages (Milestones 4-8)."""
     settings = load_settings()
@@ -229,7 +230,7 @@ def generate(
         analysis = RepositoryAnalyzer().analyze(baseline_ws, commit_hash=commit_hash)
         RepositoryAnalyzer().save_analysis(analysis, report_dir / "repository_analysis.json")
 
-        discovery_engine = FeatureDiscoveryEngine()
+        discovery_engine = FeatureDiscoveryEngine(use_llm=use_llm)
         candidates_report = discovery_engine.discover(analysis)
         discovery_engine.save_report(candidates_report, report_dir / "feature_candidates.json")
 
@@ -344,6 +345,7 @@ def run_all(
     tasks_out: Optional[Path] = typer.Option(None, "--out", help="Directory to write Harbor task packages."),
     verify_tests: bool = typer.Option(True, "--verify/--no-verify", help="Verify baseline & solution tests locally."),
     mutations: bool = typer.Option(True, "--mutations/--no-mutations", help="Run mutation testing check."),
+    use_llm: bool = typer.Option(False, "--use-llm", help="Enable LLM-assisted feature discovery if API key is set."),
 ) -> None:
     """Execute the complete end-to-end Coding Task Factory pipeline (Milestones 1-10)."""
     settings = load_settings()
@@ -376,7 +378,7 @@ def run_all(
         analyzer.save_analysis(analysis, report_dir / "repository_analysis.json")
 
         # 3. Feature discovery
-        discovery_engine = FeatureDiscoveryEngine()
+        discovery_engine = FeatureDiscoveryEngine(use_llm=use_llm)
         candidates_report = discovery_engine.discover(analysis)
         discovery_engine.save_report(candidates_report, report_dir / "feature_candidates.json")
 

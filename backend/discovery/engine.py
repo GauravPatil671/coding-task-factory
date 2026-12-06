@@ -30,7 +30,13 @@ class FeatureDiscoveryEngine:
         existing_symbols = collect_existing_symbols(analysis)
         module_names = {m.module_name for m in analysis.source_modules}
 
-        raw_candidates = self._generate_candidates_for_repo(analysis, module_names)
+        raw_candidates: list[FeatureCandidate] = []
+        if self.llm_client.is_available:
+            raw_candidates.extend(
+                self.llm_client.generate_feature_candidates(analysis, existing_symbols)
+            )
+        if len(raw_candidates) < 5:
+            raw_candidates.extend(self._generate_candidates_for_repo(analysis, module_names))
 
         rule_passed: list[FeatureCandidate] = []
         rejected: list[FeatureCandidate] = []
