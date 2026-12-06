@@ -2,8 +2,10 @@
 
 import json
 import logging
+import os
 from pathlib import Path
 import shutil
+import sys
 import time
 from typing import Literal
 
@@ -25,12 +27,36 @@ class ValidationEngine:
     def __init__(self, command_timeout: int = 600) -> None:
         self.command_timeout = command_timeout
 
+    @staticmethod
+    def _find_executable(name: str) -> str | None:
+        """Locate an executable on PATH, in the active venv Scripts/bin, or standard Docker paths."""
+        found = shutil.which(name)
+        if found:
+            return found
+
+        exe_dir = Path(sys.executable).resolve().parent
+        for candidate_name in (f"{name}.exe", name):
+            venv_candidate = exe_dir / candidate_name
+            if venv_candidate.exists():
+                return str(venv_candidate)
+
+        if name == "docker":
+            for docker_dir in (
+                Path.home() / "AppData" / "Local" / "Programs" / "DockerDesktop" / "resources" / "bin",
+                Path("C:/Program Files/Docker/Docker/resources/bin"),
+            ):
+                candidate = docker_dir / "docker.exe"
+                if candidate.exists():
+                    return str(candidate)
+        return None
+
     def check_environment(self) -> tuple[bool, bool]:
         """Check whether `harbor` and `docker` CLIs are available on the host."""
-        harbor_ok = shutil.which("harbor") is not None
-        docker_ok = shutil.which("docker") is not None
-        if docker_ok:
-            res = run_command(["docker", "info"], timeout=15, check=False)
+        harbor_ok = self._find_executable("harbor") is not None
+        docker_bin = self._find_executable("docker")
+        docker_ok = docker_bin is not None
+        if docker_ok and docker_bin is not None:
+            res = run_command([docker_bin, "info"], timeout=15, check=False)
             docker_ok = res.returncode == 0
         return harbor_ok, docker_ok
 
@@ -65,8 +91,9 @@ class ValidationEngine:
     ) -> HarborPassResult:
         """Run a single Harbor pass (`nop` or `oracle`) and validate reward strictly."""
         expected_reward = 0.0 if agent == "nop" else 1.0
-        harbor_bin = shutil.which("harbor")
-        docker_ok = shutil.which("docker") is not None
+        harbor_bin = self._find_executable("harbor")
+        docker_bin = self._find_executable("docker")
+        docker_ok = docker_bin is not None
 
         if harbor_bin is None or not docker_ok:
             missing = []
@@ -82,6 +109,12 @@ class ValidationEngine:
                 output_dir=output_dir,
                 error_message=f"Missing required runtime(s) on host: {', '.join(missing)}",
             )
+
+        env = os.environ.copy()
+        extra_dirs = [str(Path(harbor_bin).resolve().parent)]
+        if docker_bin is not None:
+            extra_dirs.append(str(Path(docker_bin).resolve().parent))
+        env["PATH"] = os.pathsep.join(extra_dirs) + os.pathsep + env.get("PATH", "")
 
         output_dir.mkdir(parents=True, exist_ok=True)
         log_dir.mkdir(parents=True, exist_ok=True)
@@ -103,7 +136,7 @@ class ValidationEngine:
         ]
 
         start = time.monotonic()
-        res = run_command(cmd, timeout=self.command_timeout, check=False)
+        res = run_command(cmd, timeout=self.command_timeout, check=False, env=env)
         duration = round(time.monotonic() - start, 3)
 
         log_path.write_text(
